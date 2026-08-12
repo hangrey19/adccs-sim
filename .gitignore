@@ -1,0 +1,24 @@
+# Build artifacts
+build/
+*.o
+*.obj
+cmake-build-*/
+
+# Qt
+*.pro.user
+moc_*.cpp
+ui_*.h
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Logs & data (không commit log runtime, chỉ commit code)
+log/*.csv
+log/*.txt
+
+# IDE
+.vscode/
+*.swp
