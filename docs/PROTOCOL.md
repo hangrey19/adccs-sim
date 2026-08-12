@@ -70,12 +70,12 @@ struct TargetPacket {
 };
 #pragma pack(pop)
 
-static_assert(sizeof(TargetPacket) == 37, "TargetPacket size mismatch — kiểm tra lại packing!");
+static_assert(sizeof(TargetPacket) == 33, "TargetPacket size mismatch — kiểm tra lại packing!");
 ```
 
 **Quyết định packing:** dùng `#pragma pack(push, 1)` để loại bỏ padding, đảm bảo layout byte-by-byte khớp chính xác với Python `struct.pack()`. Đã cân nhắc phương án manual serialization (an toàn/portable hơn) nhưng chọn packed struct để đơn giản hóa, phù hợp deadline — ghi chú rõ trade-off này để giải thích khi được hỏi.
 
-Kích thước packet: `4 + 8 + 4*5 + 1 = 37 bytes`.
+Kích thước packet: `4 + 8 + 4*5 + 1 = 33 bytes`.
 
 ### 3.2 Python (Sensor Simulator, bên gửi)
 
@@ -91,7 +91,7 @@ import struct
 #   f  = float      (range_m, azimuth_rad, elevation_rad, range_rate_ms, rcs_m2)
 #   B  = uint8_t    (checksum)
 PACKET_FORMAT = "<IQfffffB"
-PACKET_SIZE = struct.calcsize(PACKET_FORMAT)  # phải bằng 37
+PACKET_SIZE = struct.calcsize(PACKET_FORMAT)  # phải bằng 33
 
 def pack_target(track_id, timestamp_ms, range_m, azimuth_rad,
                  elevation_rad, range_rate_ms, rcs_m2):
