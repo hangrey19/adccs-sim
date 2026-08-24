@@ -15,7 +15,7 @@ Hệ thống mô phỏng giám sát & theo dõi mục tiêu thời gian thực, 
 |---|---|
 | Data Protocol Spec | ✅ Hoàn thành ([`docs/PROTOCOL.md`](docs/PROTOCOL.md)) |
 | Sensor Simulator (Python) | ✅ Hoàn thành |
-| Core Engine — Network & Threading | 🔲 Chưa bắt đầu |
+| Core Engine — Network & Threading | ~in progress |
 | Core Engine — Kalman Filter & Threat Scoring | 🔲 Chưa bắt đầu |
 | Qt6 GUI | 🔲 Chưa bắt đầu |
 | Python Analysis Script | 🔲 Chưa bắt đầu |

@@ -126,7 +126,7 @@
 |---|---|---|
 | 10/8 | Setup + Protocol | ✅ |
 | 11/8 | Sensor Sim (gộp, tối giản) | ✅ |
-| 12/8 | C++ Receiver đơn luồng | ☐ |
+| 12/8 | C++ Receiver đơn luồng | in progress |
 | 13/8 | Multithreading receiver + latency | ☐ |
 | 14/8 | TrackManager + Logger | ☐ |
 | 15/8 | Config parser (JSON/YAML) | ☐ |
