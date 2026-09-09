@@ -3,7 +3,7 @@
 Tài liệu này định nghĩa định dạng gói tin (packet format) trao đổi giữa **Sensor Simulator** (Python, bên phát) và **Core Processing Engine** (C++, bên nhận) qua UDP Socket. Đây là "hợp đồng" bắt buộc cả hai bên phải tuân thủ tuyệt đối — mọi thay đổi field phải cập nhật đồng thời cả Python lẫn C++ và bump version.
 
 **Version:** 1.0
-**Ngày cập nhật:** 10/08
+**Ngày cập nhật:** 30/08
 
 ---
 
@@ -15,25 +15,38 @@ Tài liệu này định nghĩa định dạng gói tin (packet format) trao đ�
   - `y` = hướng Bắc (North)
   - `z` = hướng lên trên (Up), độ cao so với mặt phẳng trạm quan sát
   - → Đây là quy ước **ENU (East-North-Up)**, chuẩn phổ biến trong hệ thống radar/GPS mặt đất.
-- **Azimuth (phương vị):** đo từ hướng **Bắc thật (True North)**, **tăng theo chiều kim đồng hồ** (giống compass bearing quân sự/hàng hải chuẩn). `azimuth = 0` → hướng Bắc. `azimuth = π/2 rad (90°)` → hướng Đông.
+- **Azimuth (phương vị):** đo từ hướng **Nam thật (True South)**, **tăng ngược chiều kim đồng hồ** (quy ước azimuth kiểu pháo phòng không — khác với compass bearing dân dụng thông thường, cần lưu ý khi so sánh tài liệu tham khảo khác). `azimuth = 0` → hướng Nam. `azimuth = π/2 rad (90°)` → hướng Đông. `azimuth = π rad (180°)` → hướng Bắc. `azimuth = 3π/2 rad (270°)` → hướng Tây.
 - **Elevation (góc tà):** đo từ mặt phẳng ngang (horizontal plane) của trạm quan sát, dương là hướng lên trên. `elevation = 0` → cùng mặt phẳng ngang với trạm.
 - **Đơn vị góc trong packet:** **radian** (không dùng độ/mil ở tầng dữ liệu — quy đổi sang mil chỉ thực hiện ở tầng hiển thị Qt UI nếu cần).
 
 ### Công thức chuyển đổi Polar → Cartesian (dùng trong `CoordinateConverter`)
 
 ```
-x = range * cos(elevation) * sin(azimuth)   // East
-y = range * cos(elevation) * cos(azimuth)   // North
-z = range * sin(elevation)                   // Up
+x = range * cos(elevation) * sin(azimuth)     // East
+y = -range * cos(elevation) * cos(azimuth)    // North (luu y dau am!)
+z = range * sin(elevation)                     // Up
+```
+
+### Công thức nghịch đảo Cartesian → Polar (dùng trong Sensor Simulator)
+
+```
+range      = sqrt(x^2 + y^2 + z^2)
+azimuth    = atan2(x, -y)   [0, 2*pi)
+elevation  = asin(z / range)
+range_rate = (x*vx + y*vy + z*vz) / range
 ```
 
 ### Ví dụ kiểm chứng (dùng làm test case)
 
 | Input | Giá trị | Output mong đợi | Giải thích |
 |---|---|---|---|
-| range=1000, azimuth=0, elevation=0 | Bắc, cùng mặt phẳng | x=0, y=1000, z=0 | Mục tiêu ở chính hướng Bắc, cách 1000m, không cao/thấp hơn trạm |
-| range=1000, azimuth=π/2, elevation=0 | Đông, cùng mặt phẳng | x=1000, y=0, z=0 | Mục tiêu ở chính hướng Đông |
-| range=1000, azimuth=0, elevation=π/2 | Bắc, thẳng đứng lên | x=0, y=0, z=1000 | Mục tiêu ở ngay trên trạm quan sát |
+| range=1000, azimuth=0, elevation=0 | Nam, cùng mặt phẳng | x=0, y=-1000, z=0 | Mục tiêu ở chính hướng Nam, cách 1000m |
+| range=1000, azimuth=π/2, elevation=0 | Đông, cùng mặt phẳng | x=1000, y=0, z=0 | Mục tiêu ở chính hướng Đông (90° ngược kim đồng hồ từ Nam) |
+| range=1000, azimuth=π, elevation=0 | Bắc, cùng mặt phẳng | x=0, y=1000, z=0 | Mục tiêu ở chính hướng Bắc (180° từ Nam) |
+| range=1000, azimuth=3π/2, elevation=0 | Tây, cùng mặt phẳng | x=-1000, y=0, z=0 | Mục tiêu ở chính hướng Tây |
+| range=1000, azimuth=0, elevation=π/2 | Nam, thẳng đứng lên | x=0, y=0, z=1000 | Mục tiêu ở ngay trên trạm quan sát (elevation không phụ thuộc azimuth) |
+
+*(Điền thêm test case của bạn vào bảng này khi làm bài tập tính tay.)*
 
 ---
 
@@ -147,3 +160,4 @@ bool validatePacket(const TargetPacket& pkt) {
 Lý do giữ Cartesian nội bộ (không giữ polar xuyên suốt hệ thống): công thức chuyển động thẳng đều (constant velocity model) trong Kalman Filter đơn giản và ổn định hơn nhiều khi biểu diễn bằng Cartesian so với polar (đạo hàm của polar theo thời gian phức tạp hơn do có thành phần góc).
 
 ---
+

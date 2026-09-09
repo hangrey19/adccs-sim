@@ -22,3 +22,5 @@ log/*.txt
 # IDE
 .vscode/
 *.swp
+
+docs/FINAL_SUMMARY.md

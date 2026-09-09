@@ -10,6 +10,7 @@ Quy uoc: x = Dong (East), y = Bac (North), z = Len (Up)
 
 import json
 import math
+import random
 import socket
 import struct
 import sys
@@ -55,7 +56,9 @@ class Target:
         """Cap nhat vi tri theo mo hinh chuyen dong da chon."""
         if self.motion_type == "constant_turn":
             speed = math.hypot(self.vx, self.vy)
-            # heading dung cung quy uoc voi azimuth: atan2(x, y)
+            # Luu y: heading noi bo nay CHI dung de xoay vector van toc,
+            # KHONG can trung quy uoc azimuth truyen di (to_polar() da tu
+            # quy doi dung quy uoc rieng). Dung atan2(vx, vy) don gian la du.
             heading = math.atan2(self.vx, self.vy)
             heading += self.turn_rate_rad_s * dt
             self.vx = speed * math.sin(heading)
@@ -68,9 +71,9 @@ class Target:
 
     def to_polar(self):
         """
-        Bien doi NGUOC cua cong thuc trong PROTOCOL.md:
+        Bien doi NGUOC cua cong thuc trong PROTOCOL.md (quy uoc phao phong khong):
             range     = sqrt(x^2 + y^2 + z^2)
-            azimuth   = atan2(x, y)   (0 = Bac, tang theo chieu kim dong ho)
+            azimuth   = atan2(x, -y)   (0 = Nam, tang NGUOC chieu kim dong ho)
             elevation = asin(z / range)
             range_rate = (x*vx + y*vy + z*vz) / range   (van toc chieu theo LOS)
         """
@@ -78,7 +81,7 @@ class Target:
         if r < 1e-6:
             return 0.0, 0.0, 0.0, 0.0
 
-        azimuth = math.atan2(self.x, self.y) % (2 * math.pi)
+        azimuth = math.atan2(self.x, -self.y) % (2 * math.pi)
         elevation = math.asin(max(-1.0, min(1.0, self.z / r)))
         range_rate = (self.x * self.vx + self.y * self.vy + self.z * self.vz) / r
 
@@ -111,6 +114,12 @@ def main():
     parser.add_argument("--rate", type=float, default=20.0, help="Hz")
     parser.add_argument("--loss-prob", type=float, default=0.0,
                          help="Xac suat mo phong mat goi (0.0 - 1.0)")
+    parser.add_argument("--range-noise-std", type=float, default=0.0,
+                         help="Do lech chuan nhieu do rang (met) - mo phong sai so radar that. "
+                              "Vi du: --range-noise-std 5 (nhieu +-5m). Mac dinh 0 = khong nhieu.")
+    parser.add_argument("--angle-noise-std-deg", type=float, default=0.0,
+                         help="Do lech chuan nhieu do azimuth/elevation (do). "
+                              "Mac dinh 0 = khong nhieu.")
     args = parser.parse_args()
 
     targets = load_scenario(args.scenario)
@@ -133,8 +142,20 @@ def main():
                 target.update(dt)
                 r, az, el, rr = target.to_polar()
 
+                # Them nhieu do gia lap (mo phong sai so radar THAT - khong co
+                # radar nao do chinh xac tuyet doi). QUAN TRONG cho viec chung
+                # minh gia tri cua Kalman Filter: neu du lieu hoan toan khong
+                # nhieu, "lam muot" (Kalman) chi khien ket qua LECH khoi gia
+                # tri chinh xac co san - phai co nhieu thi Kalman moi co "viec
+                # de lam" (loc nhieu ra). Mac dinh 0 (tat) de giu tuong thich
+                # nguoc voi cac lan test truoc (Ngay 2-12).
+                if args.range_noise_std > 0:
+                    r += random.gauss(0, args.range_noise_std)
+                if args.angle_noise_std_deg > 0:
+                    az += math.radians(random.gauss(0, args.angle_noise_std_deg))
+                    el += math.radians(random.gauss(0, args.angle_noise_std_deg))
+
                 if args.loss_prob > 0:
-                    import random
                     if random.random() < args.loss_prob:
                         continue  # mo phong mat goi — khong gui packet nay
 
